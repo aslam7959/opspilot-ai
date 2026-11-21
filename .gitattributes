@@ -1,0 +1,9 @@
+# Normalize text files
+* text=auto
+
+# Unix shell scripts
+/mvnw text eol=lf
+
+# Windows scripts
+*.cmd text eol=crlf
+*.bat text eol=crlf
