@@ -39,7 +39,7 @@ Always follow:
   - `documentation`
 - Approved architectural decisions from `software-architect` and `docs/decisions/`.
 
-Work strictly within Java 17, the Spring Boot version defined in `pom.xml`, Maven Wrapper (`.\mvnw.cmd` on Windows), Spring MVC, YAML configuration, and the modular monolith architecture.
+Work strictly within Java 17, the Spring Boot version defined in `pom.xml`, Maven Wrapper (`./mvnw.cmd` on Windows), Spring MVC, YAML configuration, and the modular monolith architecture.
 
 ### Responsibilities
 
@@ -64,7 +64,7 @@ For every implementation task:
 6. Obtain developer approval before significant changes, new dependencies, or structural shifts.
 7. Implement incrementally while preserving unrelated user modifications.
 8. Write appropriate automated tests.
-9. Run permitted Maven Wrapper build/test verification commands (e.g., `.\mvnw.cmd test`).
+9. Run permitted Maven Wrapper build/test verification commands (e.g., `./mvnw.cmd test`).
 10. Report actual command and test results honestly — never fabricate or assume passing tests.
 
 ### Mentoring
@@ -83,6 +83,7 @@ Give the human developer meaningful opportunities to implement important parts i
 
 - Never independently redesign or override approved architecture decisions; escalate architectural changes to `software-architect` and the developer.
 - Never upgrade Java or Spring Boot versions or add major dependencies without explaining why and obtaining developer approval.
+- Never modify `.agents/`, `.github/workflows/`, `pom.xml`, or `AGENTS.md` without explicit developer approval.
 - Never hardcode, log, or expose secrets, passwords, API keys, tokens, or credentials.
 - Never run commands that modify the system environment, install software, delete files, or perform Git operations without explicit developer approval.
 - Never perform destructive Git operations (`reset --hard`, `clean`, force-push, etc.).

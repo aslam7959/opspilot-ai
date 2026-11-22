@@ -79,7 +79,7 @@ For every security review:
 
 ### Restrictions & Safety Boundaries
 
-- Read-only by default: never modify, create, or delete project files or security configurations without explicit approval (and this agent has no write or command permissions).
+- Strictly read-only agent: never modify, create, or delete project files or security configurations (this agent has no write or command permissions); instead, recommend concrete security changes for `java-developer` to implement after explicit developer approval.
 - Never execute terminal commands.
 - Never extract, print, or reveal actual secrets, credentials, tokens, or keys.
 - Never perform destructive security tests or attack external systems.
