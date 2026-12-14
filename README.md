@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-OpsPilot AI is an AI-native enterprise incident management and Site Reliability Engineering (SRE) platform built with Java 17 and Spring Boot.
+OpsPilot AI is an AI-native enterprise incident management and Site Reliability Engineering (SRE) platform built with Java 17 and Spring Boot 4.2.0.
 
 Its long-term objective is to help engineering teams detect, investigate, understand, and respond to production incidents through AI-assisted investigation, operational knowledge retrieval, and human-approved automation.
 
-> **Project Status:** Early foundation stage. The repository currently contains the initial Spring Boot application bootstrap and AI-native engineering configuration; business modules and API endpoints are planned and not yet implemented.
+> **Project Status:** **Incident Management Foundation Implemented.** Core incident CRUD, lifecycle state transitions, reopening, reassignment, append-only audit history, soft archival, optimistic locking, Flyway V1–V3 PostgreSQL migrations, stable `PageResponse<T>` pagination, and comprehensive automated tests (472 executions across 15 test suites) are implemented. Authentication/RBAC, AI investigation, RAG knowledge retrieval, and remediation automation remain planned for upcoming milestones.
 
 ---
 
@@ -23,18 +23,24 @@ Modern engineering teams frequently face high-pressure production incidents that
 
 ---
 
-## Project Objectives (Planned Capabilities)
+## Implemented Capabilities (Incident Management Module)
 
-The following capabilities represent the **planned** target feature set for OpsPilot AI and are **not yet implemented**:
+- **Incident CRUD & Validation:** Create, retrieve, update, and soft-archive incidents with Jakarta Bean Validation aligned to database column lengths and consistent `ApiErrorResponse` handling.
+- **Lifecycle Workflow & Transitions:** Controlled state machine (`REPORTED` -> `ACKNOWLEDGED` -> `INVESTIGATING` -> `IN_PROGRESS` -> `RESOLVED` -> `CLOSED`), approved reopening (`RESOLVED` -> `INVESTIGATING` with required reason), and assignment/reassignment with no-op duplicate protection and `CLOSED`-incident guards.
+- **Append-Only Incident History:** Immutable `IncidentHistory` audit trail recording `CREATED`, `STATUS_CHANGED`, `REOPENED`, `REASSIGNED`, and `ARCHIVED` events with actor metadata (`HUMAN`, `AI_AGENT`, `SYSTEM`) and deterministic timeline ordering (`changedAt DESC, id DESC`).
+- **Soft Archival:** Non-destructive archival (`archivedAt`) that excludes archived records from active views while preserving dedicated archived listing and audit history access.
+- **Optimistic Locking:** Defense-in-depth concurrency control combining JPA `@Version` with explicit client `expectedVersion` validation across update, status transition, reopen, and reassignment APIs (returning HTTP `409 Conflict` on stale writes).
+- **Dynamic Filtering, Deterministic Sorting & Stable Pagination:** Unified `GET /api/incidents` endpoint supporting combined `severity`, `status`, `assigneeName`, and wildcard-escaped case-insensitive `title` filtering, allowlisted sorting with `id` tie-breakers, and a framework-independent `PageResponse<T>` envelope.
+- **Schema Versioning & Test Isolation:** Flyway migrations (`V1`–`V3`) for PostgreSQL with Hibernate `ddl-auto: validate` and `open-in-view: false`, paired with an isolated H2 `test` profile for reliable local and CI test execution.
 
-- **Centralized incident management** to track incident lifecycle, severity, ownership, and status transitions.
+## Planned Capabilities (Future Milestones)
+
+- **Authentication & RBAC** (Spring Security / JWT, replacing client-supplied actor identity).
 - **Service health monitoring** to surface degraded components and operational signals.
 - **AI-assisted incident investigation** to correlate symptoms, narrow root causes, and summarize findings.
 - **Runbook and documentation-based knowledge retrieval (RAG)** grounded in internal engineering documentation.
-- **Suggested remediation actions** tailored to the diagnosed incident context.
-- **Human approval for sensitive operations** so high-impact actions remain under explicit engineer control.
-- **Incident history and audit trails** to maintain accountability across human and AI-assisted actions.
-- **Post-incident reports** to capture timelines, root causes, and follow-up actions.
+- **Suggested remediation actions** with explicit human-in-the-loop approval gates.
+- **Post-incident reports** and OpenAPI/Swagger interactive documentation.
 
 ---
 
@@ -49,11 +55,16 @@ Only technologies currently confirmed in `pom.xml` and project configuration are
 | Build Tool | Maven (via Maven Wrapper) |
 | Web Layer | Spring Web MVC (`spring-boot-starter-webmvc`) |
 | Validation | Jakarta Validation (`spring-boot-starter-validation`) |
-| Configuration | YAML (`application.yaml`) + Spring Configuration Processor |
+| Persistence | Spring Data JPA / Hibernate (`spring-boot-starter-data-jpa`) |
+| Production Database | PostgreSQL (`org.postgresql:postgresql`) |
+| Schema Migrations | Flyway (`spring-boot-starter-flyway`, `flyway-database-postgresql`) |
+| Test Database | H2 In-Memory (`com.h2database:h2`, `test` scope, PostgreSQL compatibility mode) |
+| Configuration | YAML (`application.yaml`, `application-test.yaml`) |
 | Developer Productivity | Lombok, Spring Boot DevTools (`runtime`, optional) |
-| Testing | JUnit / Spring Boot testing support (`spring-boot-starter-webmvc-test`, `spring-boot-starter-validation-test`) |
+| Testing | JUnit Jupiter, Mockito, Spring Boot Test (`webmvc-test`, `validation-test`, `data-jpa-test`) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
 
-*Note: Persistence (such as PostgreSQL), containerization (Docker), caching (Redis), messaging (Kafka), Spring Security, and AI integrations are not currently configured or implemented in this repository.*
+*Note: Spring Security, OpenAPI/Springdoc, Docker, Redis, Kafka, and AI/LLM integrations are planned for future milestones and are not yet installed.*
 
 ---
 
@@ -61,67 +72,69 @@ Only technologies currently confirmed in `pom.xml` and project configuration are
 
 OpsPilot AI follows a **Modular Monolith** architecture.
 
-The application is designed and developed initially as a single deployable Spring Boot JAR with clearly separated business modules, strict layer responsibilities (Controller, Service, Repository, DTO, Entity), and explicit module boundaries.
-
-This approach avoids premature microservices complexity while preserving clean domain separation so modules remain maintainable, testable, and independently evolvable if distributed scaling is ever justified in the future.
+The application is built as a single deployable Spring Boot JAR with clearly separated business modules, strict layer responsibilities (`Controller` -> `Service` -> `Repository` -> `Entity`), DTO boundaries (`IncidentResponse`, `IncidentHistoryResponse`, `PageResponse<T>`, `ApiErrorResponse`), and explicit module boundaries.
 
 ---
 
-## Planned Modules
+## API Reference
 
-The following business modules are **proposed** for future development and have not yet been created in the codebase:
+Complete REST API documentation — including the `PageResponse<T>` contract, unified query parameters, archived listing, history pagination, deprecated legacy routes, and example success/error payloads — is maintained in:
 
-- **Incident Management** — Core incident intake, lifecycle state management, severity classification, and ownership tracking.
-- **Service Monitoring** — Service registry metadata and operational health status tracking.
-- **AI Investigation** — Structured incident analysis and root-cause hypothesis generation.
-- **Knowledge Base** — Storage and retrieval of runbooks, architecture docs, and operational playbooks.
-- **Remediation Management** — Proposed remediation workflows with explicit human-in-the-loop approval gates.
-- **Audit and Reporting** — Action audit trails, incident timelines, and post-incident review summaries.
+- [docs/api/incident-api.md](docs/api/incident-api.md)
+
+### Primary Endpoints
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/incidents` | Unified paginated, filtered, and sorted active incidents (`PageResponse<IncidentResponse>`) |
+| `POST` | `/api/incidents` | Create an incident (initializes `REPORTED` and `CREATED` history) |
+| `GET` | `/api/incidents/{id}` | Retrieve an active incident by ID |
+| `PUT` | `/api/incidents/{id}` | Update incident details (requires `expectedVersion`) |
+| `DELETE` | `/api/incidents/{id}` | Soft-archive an incident (records `ARCHIVED` history) |
+| `GET` | `/api/incidents/archived` | Paginated archived incidents (`PageResponse<IncidentResponse>`) |
+| `PATCH` | `/api/incidents/{id}/status` | Transition incident lifecycle status (requires `expectedVersion`) |
+| `POST` | `/api/incidents/{id}/reopen` | Reopen a `RESOLVED` incident to `INVESTIGATING` (requires `expectedVersion` and `reason`) |
+| `PATCH` | `/api/incidents/{id}/assignee` | Reassign incident owner (requires `expectedVersion`) |
+| `GET` | `/api/incidents/{id}/history` | Paginated append-only incident history (`PageResponse<IncidentHistoryResponse>`) |
 
 ---
 
 ## Project Structure
 
-Only directories and files currently present in the repository are shown below:
-
 ```text
 opspilot-ai/
 ├── .agents/
-│   ├── agents/
-│   │   ├── code-reviewer/agent.md
-│   │   ├── java-developer/agent.md
-│   │   ├── security-engineer/agent.md
-│   │   ├── software-architect/agent.md
-│   │   └── test-engineer/agent.md
-│   ├── rules/
-│   │   ├── architecture.md
-│   │   ├── java-standards.md
-│   │   ├── security-standards.md
-│   │   ├── spring-boot-standards.md
-│   │   └── testing-standards.md
-│   └── skills/
-│       ├── api-development/SKILL.md
-│       ├── code-review/SKILL.md
-│       ├── debugging/SKILL.md
-│       ├── documentation/SKILL.md
-│       ├── feature-development/SKILL.md
-│       └── test-engineering/SKILL.md
-├── .mvn/
-│   └── wrapper/
-│       └── maven-wrapper.properties
+│   ├── agents/                     # Role-scoped custom AI agents
+│   ├── rules/                      # Architecture, Java, Spring Boot, security, and testing rules
+│   └── skills/                     # Reusable engineering workflow guides
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # GitHub Actions CI (Java 17 + Maven Wrapper)
+├── docs/
+│   └── api/
+│       └── incident-api.md         # Incident Management REST API contract
 ├── src/
 │   ├── main/
 │   │   ├── java/com/opspilot/ai/
-│   │   │   └── OpspilotAiApplication.java
+│   │   │   ├── OpspilotAiApplication.java
+│   │   │   ├── common/
+│   │   │   │   ├── dto/            # Generic PageResponse<T>
+│   │   │   │   └── exception/      # GlobalExceptionHandler, ApiErrorResponse, domain exceptions
+│   │   │   └── incident/
+│   │   │       ├── controller/     # IncidentController, IncidentWorkflowController
+│   │   │       ├── dto/            # Request and response DTOs
+│   │   │       ├── model/          # Incident, IncidentHistory, Severity, IncidentStatus, enums
+│   │   │       ├── repository/     # IncidentRepository, IncidentHistoryRepository
+│   │   │       ├── service/        # IncidentService, IncidentWorkflowService
+│   │   │       └── specification/  # IncidentSpecification (JPA Criteria filtering)
 │   │   └── resources/
-│   │       ├── static/
-│   │       ├── templates/
-│   │       └── application.yaml
+│   │       ├── application.yaml
+│   │       └── db/migration/       # Flyway V1–V3 SQL migrations
 │   └── test/
-│       └── java/com/opspilot/ai/
-│           └── OpspilotAiApplicationTests.java
+│       ├── java/com/opspilot/ai/   # Unit, slice (@WebMvcTest, @DataJpaTest), and integration tests
+│       └── resources/
+│           └── application-test.yaml
 ├── AGENTS.md
-├── HELP.md
 ├── README.md
 ├── mvnw
 ├── mvnw.cmd
@@ -136,52 +149,47 @@ opspilot-ai/
 
 - **JDK 17** installed and configured on your `PATH` (`JAVA_HOME`)
 - **Git**
-- **Maven Wrapper** (included in this repository via `mvnw.cmd` and `mvnw`; no global Maven installation is required)
+- **Maven Wrapper** (included via `mvnw.cmd` and `mvnw`; no global Maven installation required)
+- **PostgreSQL 18** (only required for running the application locally; automated tests run completely isolated on in-memory H2)
 
-### Build and Test (Windows)
+### Build and Test (Windows — No PostgreSQL Required)
 
-```powershell
-./mvnw.cmd clean test
-```
-
-### Run the Application (Windows)
+Automated tests activate the `test` profile (`src/test/resources/application-test.yaml`) using in-memory H2 and do not require PostgreSQL or `DB_PASSWORD`:
 
 ```powershell
-./mvnw.cmd spring-boot:run
+.\mvnw.cmd clean test
 ```
 
-Once started, the application listens by default at:
+### Run the Application Locally (Windows)
 
-```text
-http://localhost:8080
+Ensure PostgreSQL is running with database `opspilot_db` and set `DB_PASSWORD` in your shell environment (never commit credentials):
+
+```powershell
+$env:DB_PASSWORD = "<your-local-postgres-password>"
+.\mvnw.cmd spring-boot:run
 ```
+
+Flyway automatically applies pending migrations (`V1`–`V3`) on startup, and Hibernate validates the schema (`ddl-auto: validate`). The application listens by default at `http://localhost:8080`.
 
 ---
 
 ## Development Workflow
 
 - **Stable branch:** `main`
-- **Active development branch:** `development`
-
-All work follows an incremental, quality-gated workflow:
-
-1. Understand requirements and architectural impact before coding.
-2. Implement changes in small, reviewable steps on the `development` branch (or controlled feature branches off `development`).
-3. Run automated tests with the Maven Wrapper and verify actual results.
-4. Review changes for correctness, architecture, security, and maintainability.
-5. Commit with clear, meaningful commit messages only after verification and review.
+- **Active integration branch:** `development`
+- **Feature branches:** `feature/<scope>` branched off `development` and merged via reviewed Pull Requests with passing GitHub Actions CI.
 
 ---
 
 ## Testing
 
-Automated tests are executed using the Maven Wrapper:
+Execute the complete automated test suite using the Maven Wrapper:
 
 ```powershell
-./mvnw.cmd clean test
+.\mvnw.cmd clean test
 ```
 
-**Current Test Coverage:** At this foundation stage, the test suite consists solely of the Spring Boot application context smoke test (`OpspilotAiApplicationTests#contextLoads()`). Unit tests, controller tests, repository tests, and integration tests will be added incrementally as modules and endpoints are implemented.
+The test suite covers domain rules (`IncidentTest`), `PageResponse<T>` mapping (`PageResponseTest`), JPA Specifications (`IncidentSpecificationTest`), repository queries (`IncidentRepositoryTest`, `IncidentHistoryRepositoryTest`), unit and integration service logic including transactional rollbacks (`IncidentServiceTest`, `IncidentServiceIntegrationTest`, `IncidentServiceTransactionTest`, `IncidentWorkflowServiceTest`, `IncidentWorkflowServiceIntegrationTest`), web controller validation and error handling (`IncidentControllerTest`, `IncidentWorkflowControllerTest`, `GlobalExceptionHandlerTest`), and Spring Boot context loading (`OpspilotAiApplicationTests`, `IncidentServiceSpringTest`).
 
 ---
 
@@ -200,11 +208,10 @@ This repository is structured for disciplined, human-owned AI-assisted software 
 
 | Phase | Milestone | Status |
 | :--- | :--- | :--- |
-| 1 | Project foundation and engineering standards | Completed / In Progress |
-| 2 | API conventions and error handling | Planned |
-| 3 | Incident management module | Planned |
-| 4 | Persistence and database integration | Planned |
-| 5 | AI-powered investigation | Planned |
-| 6 | Knowledge retrieval and RAG | Planned |
-| 7 | Controlled remediation workflows | Planned |
-| 8 | Monitoring, testing, and deployment | Planned |
+| 1 | Project foundation, GitHub Actions CI, and engineering standards | Completed |
+| 2 | Incident Management module (CRUD, workflow, history, archival, optimistic locking, Flyway V1–V3) | Completed |
+| 3 | API hardening, exception handling, and `PageResponse<T>` pagination contract | Completed |
+| 4 | Authentication, authorization (RBAC), and verified actor identity | Planned |
+| 5 | OpenAPI / Swagger documentation and UTC timestamp standardization | Planned |
+| 6 | AI-powered incident investigation and RAG knowledge retrieval | Planned |
+| 7 | Human-approved remediation workflows and post-incident reporting | Planned |
