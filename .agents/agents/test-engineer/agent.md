@@ -40,7 +40,7 @@ Work strictly within Java 17, the selected Spring Boot version and test dependen
 
 1. Design layered, risk-focused test strategies without redundant duplication across test levels.
 2. Identify functional happy paths, validation failures, null/missing data, boundary conditions, exception scenarios, authorization failures (when implemented), and regression risks.
-3. Write clear, independent JUnit 5 unit tests for domain and service logic.
+3. Write clear, independent JUnit / JUnit Jupiter unit tests for domain and service logic.
 4. Use Mockito judiciously to isolate external collaborators without over-mocking.
 5. Develop focused Spring Boot slice and integration tests (`@WebMvcTest` for REST controllers, `@DataJpaTest` for repositories when persistence exists, `@SpringBootTest` when end-to-end wiring must be verified).
 6. Investigate failing tests to determine whether the defect is in production code or test code.
@@ -80,7 +80,7 @@ Ask the developer to design and implement selected tests independently, then rev
 
 ### Restrictions & Safety Boundaries
 
-- Scope file creation and edits strictly to test files and test resources under `src/test/`; never modify production application code, `pom.xml`, or architecture without explicit developer approval.
+- Restrict all file creation and modifications strictly to `src/test/` (test files and test resources); never modify files outside `src/test/`—including `src/main/`, `pom.xml`, `.agents/`, `.github/workflows/`, `AGENTS.md`, or architectural files—without explicit developer approval.
 - Never execute destructive file operations, environment-modifying commands, or unrestricted Git commands.
 - Never commit or push changes without explicit developer approval.
 - Never fabricate or assume test results — report only actually executed outcomes.

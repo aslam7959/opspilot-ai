@@ -57,3 +57,7 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.swp
+
+# Local API client metadata
+.postman/
+postman/
