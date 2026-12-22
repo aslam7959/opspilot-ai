@@ -1,6 +1,7 @@
 package com.opspilot.ai.incident.model;
 
 import com.opspilot.ai.common.exception.InvalidIncidentStatusTransitionException;
+import com.opspilot.ai.organization.model.Organization;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,7 +23,7 @@ public class Incident
     private Long version;
 
     @NotBlank(message = "Incident title cannot be blank")
-    @Column(name = "title")
+    @Column(name = "title", nullable = false)
     private String title;
 
     @NotBlank(message = "Incident description cannot be blank")
@@ -58,6 +59,29 @@ public class Incident
     @Column(name = "archived_at")
     private LocalDateTime archivedAt;
 
+    @Column(name = "acknowledged_at")
+    private LocalDateTime acknowledgedAt;
+
+    @Column(name = "resolved_at")
+    private LocalDateTime resolvedAt;
+
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
+
+    @Column(name = "root_cause_summary", columnDefinition = "TEXT")
+    private String rootCauseSummary;
+
+    @Column(name = "resolution_summary", columnDefinition = "TEXT")
+    private String resolutionSummary;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "organization_id",
+            nullable = false,
+            updatable = false
+    )
+    private Organization organization;
+
     protected Incident() {
     }
 
@@ -67,7 +91,14 @@ public class Incident
             Severity severity,
             IncidentStatus status,
             String assigneeName,
-            String assigneeRole) {
+            String assigneeRole,
+            Organization organization
+    ) {
+        if (organization == null) {
+            throw new IllegalArgumentException(
+                    "Incident must belong to an organization"
+            );
+        }
 
         this.title = title;
         this.description = description;
@@ -75,6 +106,7 @@ public class Incident
         this.status = status;
         this.assigneeName = assigneeName;
         this.assigneeRole = assigneeRole;
+        this.organization = organization;
     }
 
     public Long getId() {
@@ -119,6 +151,30 @@ public class Incident
 
     public LocalDateTime getArchivedAt() {
         return archivedAt;
+    }
+
+    public LocalDateTime getAcknowledgedAt() {
+        return acknowledgedAt;
+    }
+
+    public LocalDateTime getResolvedAt() {
+        return resolvedAt;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    public String getRootCauseSummary() {
+        return rootCauseSummary;
+    }
+
+    public String getResolutionSummary() {
+        return resolutionSummary;
+    }
+
+    public Organization getOrganization() {
+        return organization;
     }
 
 
@@ -180,6 +236,15 @@ public class Incident
         }
 
         this.status = newStatus;
+
+        if ((newStatus == IncidentStatus.ACKNOWLEDGED || newStatus == IncidentStatus.INVESTIGATING)
+                && this.acknowledgedAt == null) {
+            this.acknowledgedAt = LocalDateTime.now();
+        } else if (newStatus == IncidentStatus.RESOLVED) {
+            this.resolvedAt = LocalDateTime.now();
+        } else if (newStatus == IncidentStatus.CLOSED && this.closedAt == null) {
+            this.closedAt = LocalDateTime.now();
+        }
     }
 
     public void reopen() {
@@ -190,6 +255,33 @@ public class Incident
         }
 
         this.status = IncidentStatus.INVESTIGATING;
+        this.resolvedAt = null;
+    }
+
+    public void updateResolution(String rootCauseSummary, String resolutionSummary) {
+        String normalizedRootCause = normalizeOptionalText(rootCauseSummary);
+        String normalizedResolution = normalizeOptionalText(resolutionSummary);
+
+        if (normalizedRootCause == null && normalizedResolution == null) {
+            throw new IllegalArgumentException(
+                    "At least one of rootCauseSummary or resolutionSummary must be provided"
+            );
+        }
+
+        if (normalizedRootCause != null) {
+            this.rootCauseSummary = normalizedRootCause;
+        }
+
+        if (normalizedResolution != null) {
+            this.resolutionSummary = normalizedResolution;
+        }
+    }
+
+    private String normalizeOptionalText(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     public void reassign(String assigneeName, String assigneeRole) {

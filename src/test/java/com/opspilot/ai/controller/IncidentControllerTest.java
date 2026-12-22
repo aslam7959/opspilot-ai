@@ -9,12 +9,18 @@ import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
 import com.opspilot.ai.incident.service.IncidentService;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.organization.repository.OrganizationRepository;
+import com.opspilot.ai.support.TestFixtures;
+import com.opspilot.ai.tenant.TenantContext;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -74,6 +80,22 @@ class IncidentControllerTest {
     @MockitoBean
     private IncidentHistoryRepository incidentHistoryRepository;
 
+    @MockitoBean
+    private OrganizationRepository organizationRepository;
+
+    @BeforeEach
+    void setUpTenantContext() {
+        Organization defaultOrganization = TestFixtures.defaultOrganization();
+        TenantContext.setCurrentOrganizationId(defaultOrganization.getId());
+        when(organizationRepository.findById(defaultOrganization.getId()))
+                .thenReturn(java.util.Optional.of(defaultOrganization));
+    }
+
+    @AfterEach
+    void clearTenantContext() {
+        TenantContext.clear();
+    }
+
     @Test
     void shouldCreateIncidentSuccessfully() throws Exception {
 
@@ -131,7 +153,8 @@ class IncidentControllerTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Rahul",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         Pageable defaultPageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "id"));
@@ -175,7 +198,8 @@ class IncidentControllerTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(incidentRepository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
@@ -217,7 +241,8 @@ class IncidentControllerTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 0L);
 
@@ -328,7 +353,8 @@ class IncidentControllerTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Order.desc("id")));
@@ -1375,7 +1401,7 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message")
-                        .value("This incident was modified by another user. Please refresh and try again."))
+                        .value("This resource was modified by another user. Please refresh and try again."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.fieldErrors").isEmpty())
                 .andExpect(content().string(not(containsString("ObjectOptimisticLockingFailureException"))))
@@ -1476,7 +1502,7 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message")
-                        .value("This incident was modified by another user. Please refresh and try again."))
+                        .value("This resource was modified by another user. Please refresh and try again."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.fieldErrors").isEmpty());
 
@@ -2053,7 +2079,8 @@ class IncidentControllerTest {
                 severity,
                 status,
                 assigneeName,
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
     }
 

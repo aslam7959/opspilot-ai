@@ -10,6 +10,7 @@ import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
+import com.opspilot.ai.support.TestFixtures;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
@@ -871,6 +872,83 @@ class IncidentWorkflowServiceTest {
     }
 
     // -------------------------------------------------------------------------
+    // 6. Resolution metadata update
+    // -------------------------------------------------------------------------
+
+    @Test
+    void shouldUpdateResolutionMetadataWhenVersionMatches() {
+        Incident incident = incidentWithStatus(IncidentStatus.RESOLVED);
+        when(incidentRepository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
+                .thenReturn(Optional.of(incident));
+
+        Incident updated = workflowService.updateResolution(
+                1L,
+                0L,
+                "  Primary replica failover lag  ",
+                "  Promoted healthy standby and drained stale connections  "
+        );
+
+        assertEquals("Primary replica failover lag", updated.getRootCauseSummary());
+        assertEquals(
+                "Promoted healthy standby and drained stale connections",
+                updated.getResolutionSummary()
+        );
+        verifyNoInteractions(incidentHistoryRepository);
+    }
+
+    @Test
+    void shouldRejectResolutionUpdateWhenExpectedVersionIsStale() {
+        Incident incident = incidentWithStatus(IncidentStatus.RESOLVED);
+        ReflectionTestUtils.setField(incident, "version", 2L);
+        when(incidentRepository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
+                .thenReturn(Optional.of(incident));
+
+        assertThrows(
+                OptimisticLockingFailureException.class,
+                () -> workflowService.updateResolution(1L, 1L, "Root cause", "Fix")
+        );
+
+        assertNull(incident.getRootCauseSummary());
+        assertNull(incident.getResolutionSummary());
+    }
+
+    @Test
+    void shouldThrowIncidentNotFoundWhenUpdatingResolutionForMissingOrArchivedIncident() {
+        when(incidentRepository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                IncidentNotFoundException.class,
+                () -> workflowService.updateResolution(99L, 0L, "Root cause", "Fix")
+        );
+    }
+
+    @Test
+    void shouldRejectBlankResolutionSummariesBeforeQueryingRepository() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> workflowService.updateResolution(1L, 0L, "   ", null)
+        );
+
+        assertEquals(
+                "At least one of rootCauseSummary or resolutionSummary must be provided",
+                exception.getMessage()
+        );
+        verifyNoInteractions(incidentRepository, incidentHistoryRepository);
+    }
+
+    @Test
+    void shouldRejectInvalidIncidentIdOnUpdateResolutionBeforeQueryingRepository() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> workflowService.updateResolution(0L, 0L, "Root cause", null)
+        );
+
+        assertEquals("Invalid incident ID", exception.getMessage());
+        verifyNoInteractions(incidentRepository, incidentHistoryRepository);
+    }
+
+    // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
 
@@ -881,7 +959,8 @@ class IncidentWorkflowServiceTest {
                 Severity.P1,
                 status,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 0L);
         return incident;

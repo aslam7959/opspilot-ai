@@ -23,6 +23,9 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.access.AccessDeniedException;
+
 
 
 @RestControllerAdvice
@@ -84,6 +87,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IncidentNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleIncidentNotFound(
             IncidentNotFoundException exception) {
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(IncidentCommentNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleIncidentCommentNotFound(
+            IncidentCommentNotFoundException exception) {
 
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
@@ -171,12 +189,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleOptimisticLockingFailure(
             OptimisticLockingFailureException exception) {
 
-        logger.warn("Concurrent modification detected for an incident");
+        logger.warn("Concurrent modification detected");
 
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                "This incident was modified by another user. Please refresh and try again.",
+                "This resource was modified by another user. Please refresh and try again.",
                 Map.of()
         );
 
@@ -329,6 +347,46 @@ public class GlobalExceptionHandler {
         return lastDot >= 0 && lastDot < path.length() - 1
                 ? path.substring(lastDot + 1)
                 : path;
+    }
+
+
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiErrorResponse> handleAuthenticationException(
+            AuthenticationException exception) {
+
+        logger.warn("Authentication failure occurred");
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                HttpStatus.UNAUTHORIZED.value(),
+                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                "Authentication failed. Please check your credentials.",
+                Map.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(errorResponse);
+    }
+
+
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDeniedException(
+            AccessDeniedException exception) {
+
+        logger.warn("Access denied");
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                HttpStatus.FORBIDDEN.value(),
+                HttpStatus.FORBIDDEN.getReasonPhrase(),
+                "You do not have permission to perform this action.",
+                Map.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(errorResponse);
     }
 
 }

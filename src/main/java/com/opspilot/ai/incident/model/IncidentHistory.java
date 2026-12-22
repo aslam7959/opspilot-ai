@@ -1,5 +1,6 @@
 package com.opspilot.ai.incident.model;
 
+import com.opspilot.ai.organization.model.Organization;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -15,6 +16,10 @@ import java.util.Objects;
                 @Index(
                         name = "idx_incident_history_timeline",
                         columnList = "incident_id, changed_at DESC, id DESC"
+                ),
+                @Index(
+                        name = "idx_incident_history_organization",
+                        columnList = "organization_id"
                 )
         }
 )
@@ -30,6 +35,9 @@ public class IncidentHistory {
 
     @Column(name = "incident_id", insertable = false, updatable = false)
     private Long incidentId;
+
+    @Column(name = "organization_id", nullable = false, updatable = false)
+    private Long organizationId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "event_type", nullable = false, updatable = false, length = 30)
@@ -88,6 +96,7 @@ public class IncidentHistory {
             ActorType actorType
     ) {
         this.incident = incident;
+        this.organizationId = extractOrganizationId(incident);
         this.eventType = eventType;
         this.previousStatus = previousStatus;
         this.newStatus = newStatus;
@@ -98,6 +107,26 @@ public class IncidentHistory {
         this.reason = reason;
         this.actorName = actorName;
         this.actorType = actorType;
+    }
+
+    private static Long extractOrganizationId(Incident incident) {
+        Objects.requireNonNull(incident, "Incident cannot be null");
+
+        Organization organization = incident.getOrganization();
+        if (organization == null) {
+            throw new IllegalStateException(
+                    "Incident must belong to an organization before creating history"
+            );
+        }
+
+        Long organizationId = organization.getId();
+        if (organizationId == null || organizationId <= 0) {
+            throw new IllegalStateException(
+                    "Incident organization must have a valid persisted ID before creating history"
+            );
+        }
+
+        return organizationId;
     }
 
     public static IncidentHistory forCreation(
@@ -364,6 +393,10 @@ public class IncidentHistory {
             return this.incidentId;
         }
         return this.incident != null ? this.incident.getId() : null;
+    }
+
+    public Long getOrganizationId() {
+        return organizationId;
     }
 
     public IncidentEventType getEventType() {

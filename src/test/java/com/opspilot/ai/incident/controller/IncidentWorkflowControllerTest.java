@@ -8,6 +8,7 @@ import com.opspilot.ai.incident.model.IncidentHistory;
 import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.service.IncidentWorkflowService;
+import com.opspilot.ai.support.TestFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -63,7 +64,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(workflowService.transitionStatus(
@@ -116,7 +118,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.ACKNOWLEDGED,
                 "Rahul",
-                "SRE"
+                "SRE",
+                TestFixtures.defaultOrganization()
         );
 
         when(workflowService.transitionStatus(
@@ -402,7 +405,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(reopenedIncident, "id", 10L);
         ReflectionTestUtils.setField(reopenedIncident, "version", 2L);
@@ -782,7 +786,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Priya",
-                "Senior SRE"
+                "Senior SRE",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(reassignedIncident, "id", 15L);
         ReflectionTestUtils.setField(reassignedIncident, "version", 3L);
@@ -846,7 +851,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Rahul",
-                "Platform Engineer"
+                "Platform Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(reassignedIncident, "id", 16L);
 
@@ -899,7 +905,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(unchangedIncident, "id", 17L);
 
@@ -1406,7 +1413,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "id", 1L);
 
@@ -1542,7 +1550,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "id", 1L);
 
@@ -1608,7 +1617,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P2,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "id", 1L);
 
@@ -1659,7 +1669,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P3,
                 IncidentStatus.CLOSED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(archivedIncident, "id", 42L);
         archivedIncident.archive();
@@ -1889,7 +1900,8 @@ class IncidentWorkflowControllerTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(updatedIncident, "id", 1L);
         ReflectionTestUtils.setField(updatedIncident, "version", 2L);
@@ -1952,7 +1964,7 @@ class IncidentWorkflowControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message")
-                        .value("This incident was modified by another user. Please refresh and try again."))
+                        .value("This resource was modified by another user. Please refresh and try again."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.fieldErrors").isEmpty())
                 .andExpect(content().string(not(containsString("ObjectOptimisticLockingFailureException"))))
@@ -2181,7 +2193,7 @@ class IncidentWorkflowControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message")
-                        .value("This incident was modified by another user. Please refresh and try again."))
+                        .value("This resource was modified by another user. Please refresh and try again."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.fieldErrors").isEmpty())
                 .andExpect(content().string(not(containsString("OptimisticLockingFailureException"))))
@@ -2228,7 +2240,7 @@ class IncidentWorkflowControllerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message")
-                        .value("This incident was modified by another user. Please refresh and try again."))
+                        .value("This resource was modified by another user. Please refresh and try again."))
                 .andExpect(jsonPath("$.fieldErrors").isMap())
                 .andExpect(jsonPath("$.fieldErrors").isEmpty())
                 .andExpect(content().string(not(containsString("OptimisticLockingFailureException"))))
@@ -2243,5 +2255,191 @@ class IncidentWorkflowControllerTest {
                 "Aslam",
                 ActorType.HUMAN
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // 20. Incident resolution metadata & milestone timestamp serialization
+    // -------------------------------------------------------------------------
+
+    @Test
+    void shouldUpdateResolutionMetadataAndSerializeMilestonesInResponse() throws Exception {
+        LocalDateTime acknowledgedAt = LocalDateTime.of(2026, 4, 10, 9, 35, 0);
+        LocalDateTime resolvedAt = LocalDateTime.of(2026, 4, 10, 10, 15, 0);
+
+        Incident resolvedIncident = new Incident(
+                "Payment Gateway Timeout",
+                "Checkout API timing out",
+                Severity.P1,
+                IncidentStatus.RESOLVED,
+                "Aslam",
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
+        );
+        ReflectionTestUtils.setField(resolvedIncident, "id", 21L);
+        ReflectionTestUtils.setField(resolvedIncident, "version", 3L);
+        ReflectionTestUtils.setField(resolvedIncident, "acknowledgedAt", acknowledgedAt);
+        ReflectionTestUtils.setField(resolvedIncident, "resolvedAt", resolvedAt);
+        resolvedIncident.updateResolution(
+                "Connection pool exhaustion under traffic spike",
+                "Increased Hikari pool size and restarted workers"
+        );
+
+        when(workflowService.updateResolution(
+                21L,
+                2L,
+                "Connection pool exhaustion under traffic spike",
+                "Increased Hikari pool size and restarted workers"
+        )).thenReturn(resolvedIncident);
+
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": 2,
+                                    "rootCauseSummary": "Connection pool exhaustion under traffic spike",
+                                    "resolutionSummary": "Increased Hikari pool size and restarted workers"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(21))
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.acknowledgedAt").value("2026-04-10T09:35:00"))
+                .andExpect(jsonPath("$.resolvedAt").value("2026-04-10T10:15:00"))
+                .andExpect(jsonPath("$.closedAt").value(nullValue()))
+                .andExpect(jsonPath("$.rootCauseSummary")
+                        .value("Connection pool exhaustion under traffic spike"))
+                .andExpect(jsonPath("$.resolutionSummary")
+                        .value("Increased Hikari pool size and restarted workers"));
+
+        verify(workflowService).updateResolution(
+                21L,
+                2L,
+                "Connection pool exhaustion under traffic spike",
+                "Increased Hikari pool size and restarted workers"
+        );
+    }
+
+    @Test
+    void shouldReturn400WhenResolutionUpdateIsMissingExpectedVersion() throws Exception {
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "rootCauseSummary": "Missing version"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.expectedVersion")
+                        .value("Incident version is required"));
+
+        verifyNoInteractions(workflowService);
+    }
+
+    @Test
+    void shouldReturn409WhenResolutionUpdateHasStaleExpectedVersion() throws Exception {
+        when(workflowService.updateResolution(21L, 0L, "Root cause", null))
+                .thenThrow(new OptimisticLockingFailureException(
+                        "This incident was modified by another user. Please refresh and try again."
+                ));
+
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": 0,
+                                    "rootCauseSummary": "Root cause"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message")
+                        .value("This resource was modified by another user. Please refresh and try again."))
+                .andExpect(content().string(not(containsString("OptimisticLockingFailureException"))));
+    }
+
+    @Test
+    void shouldReturn400BeforeCallingServiceWhenBothResolutionSummariesAreOmittedOrBlank() throws Exception {
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": 0,
+                                    "rootCauseSummary": "   "
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.atLeastOneSummaryProvided")
+                        .value("At least one of rootCauseSummary or resolutionSummary must be provided"));
+
+        verifyNoInteractions(workflowService);
+    }
+
+    @Test
+    void shouldReturn400WhenResolutionUpdateHasNegativeExpectedVersion() throws Exception {
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": -1,
+                                    "rootCauseSummary": "Root cause"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.expectedVersion")
+                        .value("Incident version cannot be negative"));
+
+        verifyNoInteractions(workflowService);
+    }
+
+    @Test
+    void shouldReturn400WhenResolutionSummariesExceedMaxLength() throws Exception {
+        String tooLong = "x".repeat(5001);
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": 0,
+                                    "rootCauseSummary": "%s",
+                                    "resolutionSummary": "%s"
+                                }
+                                """.formatted(tooLong, tooLong)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.rootCauseSummary")
+                        .value("Root cause summary cannot exceed 5000 characters"))
+                .andExpect(jsonPath("$.fieldErrors.resolutionSummary")
+                        .value("Resolution summary cannot exceed 5000 characters"));
+
+        verifyNoInteractions(workflowService);
+    }
+
+    @Test
+    void shouldReturn404WhenUpdatingResolutionOfMissingIncident() throws Exception {
+        when(workflowService.updateResolution(999L, 0L, "Root cause", null))
+                .thenThrow(new IncidentNotFoundException(999L));
+
+        mockMvc.perform(patch("/api/incidents/999/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "expectedVersion": 0,
+                                    "rootCauseSummary": "Root cause"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Incident not found with ID: 999"));
+    }
+
+    @Test
+    void shouldReturn400WhenResolutionUpdateBodyIsMalformedJson() throws Exception {
+        mockMvc.perform(patch("/api/incidents/21/resolution")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ invalid json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(workflowService);
     }
 }

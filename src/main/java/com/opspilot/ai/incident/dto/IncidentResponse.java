@@ -19,6 +19,11 @@ public class IncidentResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime archivedAt;
+    private LocalDateTime acknowledgedAt;
+    private LocalDateTime resolvedAt;
+    private LocalDateTime closedAt;
+    private String rootCauseSummary;
+    private String resolutionSummary;
 
 
 
@@ -34,6 +39,11 @@ public class IncidentResponse {
         this.createdAt = incident.getCreatedAt();
         this.updatedAt = incident.getUpdatedAt();
         this.archivedAt = incident.getArchivedAt();
+        this.acknowledgedAt = incident.getAcknowledgedAt();
+        this.resolvedAt = incident.getResolvedAt();
+        this.closedAt = incident.getClosedAt();
+        this.rootCauseSummary = incident.getRootCauseSummary();
+        this.resolutionSummary = incident.getResolutionSummary();
     }
 
     public Long getId() {
@@ -78,5 +88,25 @@ public class IncidentResponse {
 
     public LocalDateTime getArchivedAt() {
         return archivedAt;
+    }
+
+    public LocalDateTime getAcknowledgedAt() {
+        return acknowledgedAt;
+    }
+
+    public LocalDateTime getResolvedAt() {
+        return resolvedAt;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    public String getRootCauseSummary() {
+        return rootCauseSummary;
+    }
+
+    public String getResolutionSummary() {
+        return resolutionSummary;
     }
 }

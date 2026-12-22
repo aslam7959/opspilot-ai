@@ -11,6 +11,10 @@ import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.tenant.TenantContext;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -50,6 +54,21 @@ class IncidentServiceIntegrationTest {
 
     @Autowired
     private TestEntityManager entityManager;
+
+    private Organization defaultOrganization;
+
+    @BeforeEach
+    void setUpTenantContext() {
+        defaultOrganization = entityManager.persistAndFlush(
+                new Organization("OpsPilot Test Org")
+        );
+        TenantContext.setCurrentOrganizationId(defaultOrganization.getId());
+    }
+
+    @AfterEach
+    void clearTenantContext() {
+        TenantContext.clear();
+    }
 
     // -------------------------------------------------------------------------
     // Group A — Create Incident
@@ -97,6 +116,7 @@ class IncidentServiceIntegrationTest {
         IncidentHistory createdHistory = historyPage.getContent().get(0);
         assertNotNull(createdHistory.getId());
         assertEquals(generatedId, createdHistory.getIncident().getId());
+        assertEquals(defaultOrganization.getId(), createdHistory.getOrganizationId());
         assertEquals(IncidentEventType.CREATED, createdHistory.getEventType());
         assertNull(createdHistory.getPreviousStatus());
         assertEquals(IncidentStatus.REPORTED, createdHistory.getNewStatus());
@@ -329,7 +349,8 @@ class IncidentServiceIntegrationTest {
                 Severity.P2,
                 IncidentStatus.CLOSED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = closed.getId();
         entityManager.clear();
@@ -1194,7 +1215,8 @@ class IncidentServiceIntegrationTest {
                 severity,
                 status,
                 assigneeName,
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
     }
 
@@ -1210,7 +1232,8 @@ class IncidentServiceIntegrationTest {
                 severity,
                 status,
                 assigneeName,
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         );
         incident.archive();
         return entityManager.persist(incident);

@@ -4,7 +4,9 @@ import com.opspilot.ai.incident.model.Incident;
 import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.specification.IncidentSpecification;
+import com.opspilot.ai.organization.model.Organization;
 import jakarta.validation.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -40,6 +42,15 @@ class IncidentRepositoryTest {
 
     @Autowired
     private TestEntityManager entityManager;
+
+    private Organization defaultOrganization;
+
+    @BeforeEach
+    void setUpOrganization() {
+        defaultOrganization = entityManager.persistAndFlush(
+                new Organization("OpsPilot Test Org")
+        );
+    }
 
     // -------------------------------------------------------------------------
     // Group A — CRUD and persistence lifecycle
@@ -829,7 +840,8 @@ class IncidentRepositoryTest {
                 severity,
                 status,
                 assigneeName,
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         );
     }
 

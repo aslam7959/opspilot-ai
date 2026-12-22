@@ -148,6 +148,33 @@ public class IncidentWorkflowService {
         return incident;
     }
 
+    @Transactional
+    public Incident updateResolution(
+            Long incidentId,
+            Long expectedVersion,
+            String rootCauseSummary,
+            String resolutionSummary
+    ) {
+        if (incidentId == null || incidentId <= 0) {
+            throw new IllegalArgumentException("Invalid incident ID");
+        }
+
+        boolean hasRootCause = rootCauseSummary != null && !rootCauseSummary.isBlank();
+        boolean hasResolution = resolutionSummary != null && !resolutionSummary.isBlank();
+        if (!hasRootCause && !hasResolution) {
+            throw new IllegalArgumentException(
+                    "At least one of rootCauseSummary or resolutionSummary must be provided"
+            );
+        }
+
+        Incident incident = findActiveIncidentById(incidentId);
+        validateExpectedVersion(incident, expectedVersion);
+
+        incident.updateResolution(rootCauseSummary, resolutionSummary);
+
+        return incident;
+    }
+
     @Transactional(readOnly = true)
     public Page<IncidentHistory> getIncidentHistory(
             Long incidentId,
