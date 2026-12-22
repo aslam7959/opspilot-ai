@@ -10,7 +10,11 @@ import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.organization.repository.OrganizationRepository;
+import com.opspilot.ai.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -41,14 +45,29 @@ class IncidentServiceTransactionTest {
     @Autowired
     private IncidentRepository incidentRepository;
 
+    @Autowired
+    private OrganizationRepository organizationRepository;
+
     @MockitoSpyBean
     private IncidentHistoryRepository incidentHistoryRepository;
 
+    private Organization defaultOrganization;
+
+    @BeforeEach
+    void setUp() {
+        defaultOrganization = organizationRepository.saveAndFlush(
+                new Organization("OpsPilot Test Org")
+        );
+        TenantContext.setCurrentOrganizationId(defaultOrganization.getId());
+    }
+
     @AfterEach
     void cleanUp() {
+        TenantContext.clear();
         reset(incidentHistoryRepository);
         incidentHistoryRepository.deleteAll();
         incidentRepository.deleteAll();
+        organizationRepository.deleteAll();
     }
 
     @Test
@@ -122,7 +141,8 @@ class IncidentServiceTransactionTest {
                 Severity.P3,
                 IncidentStatus.CLOSED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = closed.getId();
 

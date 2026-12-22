@@ -6,6 +6,8 @@ import com.opspilot.ai.incident.model.IncidentEventType;
 import com.opspilot.ai.incident.model.IncidentHistory;
 import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
+import com.opspilot.ai.organization.model.Organization;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -35,6 +37,15 @@ class IncidentHistoryRepositoryTest {
     @Autowired
     private TestEntityManager entityManager;
 
+    private Organization defaultOrganization;
+
+    @BeforeEach
+    void setUpOrganization() {
+        defaultOrganization = entityManager.persistAndFlush(
+                new Organization("OpsPilot Test Org")
+        );
+    }
+
     @Test
     void shouldPersistAndRetrieveIncidentHistoryRecord() {
 
@@ -53,6 +64,7 @@ class IncidentHistoryRepositoryTest {
         IncidentHistory reloaded = incidentHistoryRepository.findById(savedId).orElseThrow();
         assertEquals(savedId, reloaded.getId());
         assertEquals(incident.getId(), reloaded.getIncident().getId());
+        assertEquals(defaultOrganization.getId(), reloaded.getOrganizationId());
         assertEquals(IncidentEventType.CREATED, reloaded.getEventType());
         assertNull(reloaded.getPreviousStatus());
         assertEquals(IncidentStatus.REPORTED, reloaded.getNewStatus());
@@ -419,7 +431,8 @@ class IncidentHistoryRepositoryTest {
                 Severity.P1,
                 status,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
     }
 

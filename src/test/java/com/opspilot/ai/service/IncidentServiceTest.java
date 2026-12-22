@@ -13,7 +13,12 @@ import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
 import com.opspilot.ai.incident.service.IncidentService;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.organization.repository.OrganizationRepository;
+import com.opspilot.ai.support.TestFixtures;
+import com.opspilot.ai.tenant.TenantContext;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -46,6 +51,7 @@ class IncidentServiceTest {
 
     private IncidentRepository repository;
     private IncidentHistoryRepository historyRepository;
+    private OrganizationRepository organizationRepository;
     private IncidentService incidentService;
 
     // Runs before every test
@@ -53,7 +59,13 @@ class IncidentServiceTest {
     void setUp() {
         repository = mock(IncidentRepository.class);
         historyRepository = mock(IncidentHistoryRepository.class);
-        incidentService = new IncidentService(repository, historyRepository);
+        organizationRepository = mock(OrganizationRepository.class);
+        incidentService = new IncidentService(repository, historyRepository, organizationRepository);
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContext.clear();
     }
 
     // Test 1: Valid incident status transition
@@ -66,7 +78,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Rahul",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         incidentService.changeIncidentStatus(
@@ -90,7 +103,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Rahul",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         assertThrows(
@@ -117,7 +131,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(repository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
@@ -154,7 +169,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 0L);
 
@@ -216,7 +232,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 1L);
 
@@ -248,7 +265,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 2L);
 
@@ -296,7 +314,8 @@ class IncidentServiceTest {
                 Severity.P3,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 0L);
 
@@ -336,7 +355,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "version", 1L);
 
@@ -368,6 +388,7 @@ class IncidentServiceTest {
 
         IncidentHistory savedHistory = historyCaptor.getValue();
         assertSame(result, savedHistory.getIncident());
+        assertEquals(TestFixtures.DEFAULT_ORGANIZATION_ID, savedHistory.getOrganizationId());
         assertEquals(IncidentEventType.REASSIGNED, savedHistory.getEventType());
         assertEquals("Aslam", savedHistory.getPreviousAssigneeName());
         assertEquals("Backend Engineer", savedHistory.getPreviousAssigneeRole());
@@ -390,7 +411,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.CLOSED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(closedIncident, "version", 3L);
 
@@ -427,7 +449,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.CLOSED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(closedIncident, "version", 3L);
 
@@ -468,7 +491,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(repository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
@@ -486,6 +510,7 @@ class IncidentServiceTest {
 
         IncidentHistory savedHistory = historyCaptor.getValue();
         assertSame(incident, savedHistory.getIncident());
+        assertEquals(TestFixtures.DEFAULT_ORGANIZATION_ID, savedHistory.getOrganizationId());
         assertEquals(IncidentEventType.ARCHIVED, savedHistory.getEventType());
         assertEquals("SYSTEM", savedHistory.getActorName());
         assertEquals(ActorType.SYSTEM, savedHistory.getActorType());
@@ -522,7 +547,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(repository.findOne(ArgumentMatchers.<Specification<Incident>>any()))
@@ -551,7 +577,8 @@ class IncidentServiceTest {
                         Severity.P1,
                         IncidentStatus.REPORTED,
                         "Aslam",
-                        "Backend Engineer"
+                        "Backend Engineer",
+                        TestFixtures.defaultOrganization()
                 ),
                 new Incident(
                         "Payment Gateway Failure",
@@ -559,7 +586,8 @@ class IncidentServiceTest {
                         Severity.P2,
                         IncidentStatus.INVESTIGATING,
                         "Rahul",
-                        "Backend Engineer"
+                        "Backend Engineer",
+                        TestFixtures.defaultOrganization()
                 )
         );
 
@@ -591,13 +619,19 @@ class IncidentServiceTest {
                 "Backend Engineer"
         );
 
+        Organization organization = TestFixtures.defaultOrganization();
+        TenantContext.setCurrentOrganizationId(organization.getId());
+        when(organizationRepository.findById(organization.getId()))
+                .thenReturn(Optional.of(organization));
+
         Incident persistedIncident = new Incident(
                 "Database Connection Failure",
                 "Connection pool exhausted",
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                organization
         );
 
         when(repository.save(any(Incident.class)))
@@ -616,6 +650,7 @@ class IncidentServiceTest {
         assertEquals(IncidentStatus.REPORTED, passedToSave.getStatus());
         assertEquals("Aslam", passedToSave.getAssigneeName());
         assertEquals("Backend Engineer", passedToSave.getAssigneeRole());
+        assertSame(organization, passedToSave.getOrganization());
         assertSame(persistedIncident, created);
 
         ArgumentCaptor<IncidentHistory> historyCaptor =
@@ -624,6 +659,7 @@ class IncidentServiceTest {
 
         IncidentHistory savedHistory = historyCaptor.getValue();
         assertSame(persistedIncident, savedHistory.getIncident());
+        assertEquals(organization.getId(), savedHistory.getOrganizationId());
         assertEquals(IncidentEventType.CREATED, savedHistory.getEventType());
         assertNull(savedHistory.getPreviousStatus());
         assertEquals(IncidentStatus.REPORTED, savedHistory.getNewStatus());
@@ -642,7 +678,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         when(repository.findAll(ArgumentMatchers.<Specification<Incident>>any()))
@@ -668,7 +705,8 @@ class IncidentServiceTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
 
         Page<Incident> expectedPage = new PageImpl<>(
@@ -900,7 +938,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         archived.archive();
 
@@ -923,7 +962,8 @@ class IncidentServiceTest {
                 Severity.P2,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         archived.archive();
 

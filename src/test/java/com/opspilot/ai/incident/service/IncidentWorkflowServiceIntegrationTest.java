@@ -12,7 +12,11 @@ import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.repository.IncidentRepository;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.organization.repository.OrganizationRepository;
+import com.opspilot.ai.tenant.TenantContext;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,14 +50,29 @@ class IncidentWorkflowServiceIntegrationTest {
     @Autowired
     private IncidentRepository incidentRepository;
 
+    @Autowired
+    private OrganizationRepository organizationRepository;
+
     @MockitoSpyBean
     private IncidentHistoryRepository incidentHistoryRepository;
 
+    private Organization defaultOrganization;
+
+    @BeforeEach
+    void setUp() {
+        defaultOrganization = organizationRepository.saveAndFlush(
+                new Organization("OpsPilot Test Org")
+        );
+        TenantContext.setCurrentOrganizationId(defaultOrganization.getId());
+    }
+
     @AfterEach
     void cleanUp() {
+        TenantContext.clear();
         reset(incidentHistoryRepository);
         incidentHistoryRepository.deleteAll();
         incidentRepository.deleteAll();
+        organizationRepository.deleteAll();
     }
 
     // -------------------------------------------------------------------------
@@ -97,6 +116,7 @@ class IncidentWorkflowServiceIntegrationTest {
 
         IncidentHistory statusEvent = statusEvents.get(0);
         assertEquals(incidentId, statusEvent.getIncident().getId());
+        assertEquals(defaultOrganization.getId(), statusEvent.getOrganizationId());
         assertEquals(IncidentStatus.REPORTED, statusEvent.getPreviousStatus());
         assertEquals(IncidentStatus.INVESTIGATING, statusEvent.getNewStatus());
         assertEquals("APM traces confirm DB pool saturation", statusEvent.getReason());
@@ -119,7 +139,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P1,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = resolved.getId();
 
@@ -141,6 +162,7 @@ class IncidentWorkflowServiceIntegrationTest {
 
         IncidentHistory reopenEvent = historyPage.getContent().get(0);
         assertEquals(incidentId, reopenEvent.getIncident().getId());
+        assertEquals(defaultOrganization.getId(), reopenEvent.getOrganizationId());
         assertEquals(IncidentEventType.REOPENED, reopenEvent.getEventType());
         assertEquals(IncidentStatus.RESOLVED, reopenEvent.getPreviousStatus());
         assertEquals(IncidentStatus.INVESTIGATING, reopenEvent.getNewStatus());
@@ -164,7 +186,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = incident.getId();
 
@@ -189,6 +212,7 @@ class IncidentWorkflowServiceIntegrationTest {
 
         IncidentHistory reassignEvent = historyPage.getContent().get(0);
         assertEquals(incidentId, reassignEvent.getIncident().getId());
+        assertEquals(defaultOrganization.getId(), reassignEvent.getOrganizationId());
         assertEquals(IncidentEventType.REASSIGNED, reassignEvent.getEventType());
         assertEquals("Aslam", reassignEvent.getPreviousAssigneeName());
         assertEquals("Backend Engineer", reassignEvent.getPreviousAssigneeRole());
@@ -252,7 +276,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P1,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = resolved.getId();
         incidentService.deleteIncident(incidentId);
@@ -347,7 +372,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P1,
                 IncidentStatus.REPORTED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = incident.getId();
 
@@ -390,7 +416,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P1,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = resolved.getId();
 
@@ -432,7 +459,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P2,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = incident.getId();
 
@@ -517,7 +545,8 @@ class IncidentWorkflowServiceIntegrationTest {
                 Severity.P1,
                 IncidentStatus.RESOLVED,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                defaultOrganization
         ));
         Long incidentId = resolved.getId();
 

@@ -6,6 +6,10 @@ import com.opspilot.ai.incident.dto.UpdateIncidentRequest;
 import com.opspilot.ai.incident.model.*;
 import com.opspilot.ai.incident.repository.IncidentHistoryRepository;
 import com.opspilot.ai.incident.specification.IncidentSpecification;
+import com.opspilot.ai.organization.model.Organization;
+import com.opspilot.ai.organization.model.OrganizationStatus;
+import com.opspilot.ai.organization.repository.OrganizationRepository;
+import com.opspilot.ai.tenant.TenantContext;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -29,13 +33,16 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final IncidentHistoryRepository incidentHistoryRepository;
+    private final OrganizationRepository organizationRepository;
 
     public IncidentService(
             IncidentRepository incidentRepository,
-            IncidentHistoryRepository incidentHistoryRepository
+            IncidentHistoryRepository incidentHistoryRepository,
+            OrganizationRepository organizationRepository
     ) {
         this.incidentRepository = incidentRepository;
         this.incidentHistoryRepository = incidentHistoryRepository;
+        this.organizationRepository = organizationRepository;
     }
 
     public void changeIncidentStatus(
@@ -55,13 +62,16 @@ public class IncidentService {
     @Transactional
     public Incident createIncident(CreateIncidentRequest request) {
 
+        Organization organization = resolveActiveOrganization();
+
         Incident incident = new Incident(
                 request.getTitle(),
                 request.getDescription(),
                 request.getSeverity(),
                 IncidentStatus.REPORTED,
                 request.getAssigneeName(),
-                request.getAssigneeRole()
+                request.getAssigneeRole(),
+                organization
         );
 
         Incident savedIncident = incidentRepository.save(incident);
@@ -75,6 +85,23 @@ public class IncidentService {
         incidentHistoryRepository.save(history);
 
         return savedIncident;
+    }
+
+    private Organization resolveActiveOrganization() {
+        Long organizationId = TenantContext.getRequiredOrganizationId();
+
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Active organization not found: " + organizationId
+                ));
+
+        if (organization.getStatus() != OrganizationStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Organization is not active: " + organizationId
+            );
+        }
+
+        return organization;
     }
 
     public Incident getIncidentById(Long id) {

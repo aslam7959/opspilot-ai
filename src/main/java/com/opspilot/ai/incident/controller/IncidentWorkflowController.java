@@ -6,6 +6,7 @@ import com.opspilot.ai.incident.dto.IncidentHistoryResponse;
 import com.opspilot.ai.incident.dto.IncidentResponse;
 import com.opspilot.ai.incident.dto.ReassignIncidentRequest;
 import com.opspilot.ai.incident.dto.ReopenIncidentRequest;
+import com.opspilot.ai.incident.dto.UpdateIncidentResolutionRequest;
 import com.opspilot.ai.incident.model.Incident;
 import com.opspilot.ai.incident.model.IncidentHistory;
 import com.opspilot.ai.incident.service.IncidentWorkflowService;
@@ -76,6 +77,21 @@ public class IncidentWorkflowController {
                 request.getReason(),
                 request.getActorName(),
                 request.getActorType()
+        );
+
+        return new IncidentResponse(incident);
+    }
+
+    @PatchMapping("/{id}/resolution")
+    public IncidentResponse updateResolution(
+            @PathVariable("id") Long incidentId,
+            @Valid @RequestBody UpdateIncidentResolutionRequest request
+    ) {
+        Incident incident = workflowService.updateResolution(
+                incidentId,
+                request.getExpectedVersion(),
+                request.getRootCauseSummary(),
+                request.getResolutionSummary()
         );
 
         return new IncidentResponse(incident);

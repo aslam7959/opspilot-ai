@@ -96,6 +96,21 @@ public class GlobalExceptionHandler {
                 .body(errorResponse);
     }
 
+    @ExceptionHandler(IncidentCommentNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleIncidentCommentNotFound(
+            IncidentCommentNotFoundException exception) {
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                Map.of()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(errorResponse);
+    }
+
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
@@ -171,12 +186,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleOptimisticLockingFailure(
             OptimisticLockingFailureException exception) {
 
-        logger.warn("Concurrent modification detected for an incident");
+        logger.warn("Concurrent modification detected");
 
         ApiErrorResponse errorResponse = new ApiErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                "This incident was modified by another user. Please refresh and try again.",
+                "This resource was modified by another user. Please refresh and try again.",
                 Map.of()
         );
 

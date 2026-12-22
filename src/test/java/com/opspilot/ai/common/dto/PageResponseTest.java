@@ -4,6 +4,7 @@ import com.opspilot.ai.incident.dto.IncidentResponse;
 import com.opspilot.ai.incident.model.Incident;
 import com.opspilot.ai.incident.model.IncidentStatus;
 import com.opspilot.ai.incident.model.Severity;
+import com.opspilot.ai.support.TestFixtures;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -126,7 +127,8 @@ class PageResponseTest {
                 Severity.P1,
                 IncidentStatus.INVESTIGATING,
                 "Aslam",
-                "Backend Engineer"
+                "Backend Engineer",
+                TestFixtures.defaultOrganization()
         );
         ReflectionTestUtils.setField(incident, "id", 10L);
         ReflectionTestUtils.setField(incident, "version", 2L);
