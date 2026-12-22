@@ -23,3 +23,15 @@ spring:
     baseline-version: 1
     baseline-description: Existing incident schema
     clean-disabled: true
+
+security:
+  password:
+    argon2:
+      salt-length: 16
+      hash-length: 32
+      parallelism: 1
+      memory: 19456
+      iterations: 2
+  login:
+    max-failed-attempts: 5
+    lock-duration-minutes: 15

@@ -9,6 +9,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponseException;
@@ -19,6 +22,7 @@ import java.lang.reflect.Method;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -149,6 +153,77 @@ class GlobalExceptionHandlerTest {
                 "Request could not be completed due to a data integrity conflict.",
                 response.getBody().getMessage()
         );
+        assertTrue(response.getBody().getFieldErrors().isEmpty());
+    }
+
+    @Test
+    void shouldReturnSafe401ForAuthenticationExceptionWithoutLeakingDetails() {
+
+        // Arrange
+        AuthenticationException exception =
+                new BadCredentialsException("Authentication identity is not registered for alice@example.com");
+
+        // Act
+        ResponseEntity<ApiErrorResponse> response = handler.handleAuthenticationException(exception);
+
+        // Assert
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(401, response.getBody().getStatus());
+        assertEquals("Unauthorized", response.getBody().getError());
+        assertEquals(
+                "Authentication failed. Please check your credentials.",
+                response.getBody().getMessage()
+        );
+        assertFalse(response.getBody().getMessage().contains("not registered"));
+        assertFalse(response.getBody().getMessage().contains("alice@example.com"));
+        assertTrue(response.getBody().getFieldErrors().isEmpty());
+    }
+
+    @Test
+    void shouldReturnIdenticalGeneric401ForInactiveAccountAuthenticationException() {
+
+        // Arrange
+        AuthenticationException exception =
+                new BadCredentialsException("User account is not active");
+
+        // Act
+        ResponseEntity<ApiErrorResponse> response = handler.handleAuthenticationException(exception);
+
+        // Assert
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(401, response.getBody().getStatus());
+        assertEquals("Unauthorized", response.getBody().getError());
+        assertEquals(
+                "Authentication failed. Please check your credentials.",
+                response.getBody().getMessage()
+        );
+        assertFalse(response.getBody().getMessage().contains("not active"));
+        assertTrue(response.getBody().getFieldErrors().isEmpty());
+    }
+
+    @Test
+    void shouldReturnSafe403ForAccessDeniedExceptionWithoutLeakingDetails() {
+
+        // Arrange
+        AccessDeniedException exception =
+                new AccessDeniedException("User does not have an active membership in organization 42");
+
+        // Act
+        ResponseEntity<ApiErrorResponse> response = handler.handleAccessDeniedException(exception);
+
+        // Assert
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(403, response.getBody().getStatus());
+        assertEquals("Forbidden", response.getBody().getError());
+        assertEquals(
+                "You do not have permission to perform this action.",
+                response.getBody().getMessage()
+        );
+        assertFalse(response.getBody().getMessage().contains("membership"));
+        assertFalse(response.getBody().getMessage().contains("42"));
         assertTrue(response.getBody().getFieldErrors().isEmpty());
     }
 
