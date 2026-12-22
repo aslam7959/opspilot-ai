@@ -3,6 +3,7 @@ package com.opspilot.ai.security.postgres;
 import com.opspilot.ai.user.model.User;
 import com.opspilot.ai.user.model.UserStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.Connection;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+@EnabledIf("com.opspilot.ai.security.postgres.AbstractPostgresConcurrencyTest#hasPostgresTestCredentials")
 class PostgresRowLockingConcurrencyTest extends AbstractPostgresConcurrencyTest {
 
     private static final long LATCH_WAIT_TIMEOUT_SECONDS = 5L;

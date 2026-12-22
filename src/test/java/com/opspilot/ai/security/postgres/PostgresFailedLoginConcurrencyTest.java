@@ -5,6 +5,7 @@ import com.opspilot.ai.security.model.LocalCredential;
 import com.opspilot.ai.security.service.LocalCredentialAttemptService;
 import com.opspilot.ai.security.service.LocalCredentialService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+@EnabledIf("com.opspilot.ai.security.postgres.AbstractPostgresConcurrencyTest#hasPostgresTestCredentials")
 class PostgresFailedLoginConcurrencyTest extends AbstractPostgresConcurrencyTest {
 
     private static final int WORKER_COUNT = 5;

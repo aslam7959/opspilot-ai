@@ -10,6 +10,7 @@ import com.opspilot.ai.security.service.PasswordHashingService;
 import com.opspilot.ai.user.model.User;
 import com.opspilot.ai.user.model.UserStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+@EnabledIf("com.opspilot.ai.security.postgres.AbstractPostgresConcurrencyTest#hasPostgresTestCredentials")
 class PostgresAuthenticationRaceConcurrencyTest extends AbstractPostgresConcurrencyTest {
 
     private static final String CORRECT_PASSWORD = "AuthSuspensionRacePassword123!";
